@@ -1,0 +1,10 @@
+{
+    "build_id": "app-1797646506-6e3b5d",
+    "platform": "android",
+    "app_name": "testing",
+    "safe_slug": "testing",
+    "website_url": "https://checking.social-networking.me/?i=1",
+    "package_id": "com.web2app.myapp",
+    "theme_color": "#0f172a",
+    "offline_msg": "No internet connection. Please check your Wi-Fi or mobile data."
+}
