@@ -1,0 +1,66 @@
+name: Build Real Android APK
+run-name: Build APK ${{ inputs.build_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: 'Unique Build ID folder inside builds/'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  compile-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Generate Android WebView Project
+        run: python3 scripts/generate_project.py "${{ inputs.build_id }}"
+
+      - name: Generate Release Signing Keystore
+        working-directory: android_build/app
+        run: |
+          keytool -genkeypair -v \
+            -keystore release.jks \
+            -alias web2app \
+            -keyalg RSA \
+            -keysize 2048 \
+            -validity 10000 \
+            -storepass web2app123 \
+            -keypass web2app123 \
+            -dname "CN=Web2App Studio, OU=Mobile, O=Web2App, L=City, ST=State, C=US"
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.7'
+
+      - name: Compile Signed Release Android APK
+        working-directory: android_build
+        run: gradle assembleRelease --no-daemon
+
+      - name: Publish Real Release .APK to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SLUG=$(python3 -c "import json; print(json.load(open('builds/${{ inputs.build_id }}/config.json'))['safe_slug'])")
+          APK_OUT="${SLUG}.apk"
+          cp android_build/app/build/outputs/apk/release/app-release.apk "${APK_OUT}"
+          if gh release view "${{ inputs.build_id }}" >/dev/null 2>&1; then
+            gh release upload "${{ inputs.build_id }}" "${APK_OUT}" --clobber
+          else
+            gh release create "${{ inputs.build_id }}" "${APK_OUT}" \
+              --title "${SLUG} Mobile App Build" \
+              --notes "Signed Release APK compiled automatically by Web2App Studio."
+          fi
