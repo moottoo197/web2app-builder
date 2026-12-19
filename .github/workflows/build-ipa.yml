@@ -1,0 +1,65 @@
+name: Build Real iPhone IPA
+run-name: Build IPA ${{ inputs.build_id }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_id:
+        description: 'Unique Build ID folder inside builds/'
+        required: true
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  compile-ipa:
+    runs-on: macos-15
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install XcodeGen
+        run: |
+          if ! command -v xcodegen >/dev/null 2>&1; then
+            brew install xcodegen
+          fi
+
+      - name: Generate Native SwiftUI + WKWebView iOS Project
+        run: python3 scripts/generate_ios_project.py "${{ inputs.build_id }}"
+
+      - name: Generate Xcode Project & Compile Unsigned iOS App
+        working-directory: ios_build
+        run: |
+          xcodegen generate
+          xcodebuild \
+            -project WebApp.xcodeproj \
+            -scheme WebApp \
+            -configuration Release \
+            -sdk iphoneos \
+            -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            build
+
+      - name: Package .IPA & Publish to GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          SLUG=$(python3 -c "import json; print(json.load(open('builds/${{ inputs.build_id }}/config.json'))['safe_slug'])")
+          APP_PATH=$(find ios_build/build/Build/Products/Release-iphoneos -maxdepth 2 -name "*.app" | head -n 1)
+          if [ -z "${APP_PATH}" ]; then
+            echo "Error: Compiled .app bundle not found!"
+            exit 1
+          fi
+          mkdir -p ipa_stage/Payload
+          cp -R "${APP_PATH}" ipa_stage/Payload/
+          (cd ipa_stage && zip -qry "../${SLUG}.ipa" Payload)
+          if gh release view "${{ inputs.build_id }}" >/dev/null 2>&1; then
+            gh release upload "${{ inputs.build_id }}" "${SLUG}.ipa" --clobber
+          else
+            gh release create "${{ inputs.build_id }}" "${SLUG}.ipa" \
+              --title "${SLUG} Mobile App Build" \
+              --notes "Compiled automatically by Web2App Studio."
+          fi
