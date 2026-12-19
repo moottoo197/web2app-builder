@@ -124,8 +124,8 @@ if logo_path.exists():
     f'    <uses-permission android:name="android.permission.ACCESS_NETWORK_STATE" />\n\n'
     f'    <application\n'
     f'        android:allowBackup="true"\n'
-    f'        android:icon="@mipmap/ic_launcher"
-        android:roundIcon="@mipmap/ic_launcher"\n'
+    f'        android:icon="@mipmap/ic_launcher"\n'
+    f'        android:roundIcon="@mipmap/ic_launcher"\n'
     f'        android:label="{app_name_xml}"\n'
     f'        android:usesCleartextTraffic="true"\n'
     f'        android:theme="@style/Theme.AppCompat.Light.NoActionBar">\n\n'
