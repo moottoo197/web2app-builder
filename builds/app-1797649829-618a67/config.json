@@ -1,0 +1,10 @@
+{
+    "build_id": "app-1797649829-618a67",
+    "platform": "android",
+    "app_name": "Prime X",
+    "safe_slug": "Prime_X",
+    "website_url": "https://prime-x-capital.com/",
+    "package_id": "com.web2app.myapp",
+    "theme_color": "#0f172a",
+    "offline_msg": "No internet connection. Please check your Wi-Fi or mobile data."
+}
